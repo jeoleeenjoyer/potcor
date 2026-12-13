@@ -1,0 +1,155 @@
+#include <iostream>
+#include <string>
+using namespace std;
+
+/*
+ * Function: main()
+ * Purpose: Entry point of the Potato Corner ordering and sales program.
+ * It initializes the menu and sales arrays, runs the main menu loop,
+ * processes customer orders and payments, prints receipts, and displays sales.
+ */
+int main() {
+    // Menu sizes, prices for Plain (P) and Flavored (F), and available flavor names
+    string frySizes[5] = {"Regular", "Large", "Jumbo", "Mega", "Giga"};
+    double plainPrices[5] = {45, 75, 105, 145, 215};
+    double flavoredPrices[5] = {50, 80, 110, 150, 220};
+    string flavorOptions[3] = {"Cheese", "BBQ", "Sour Cream"};
+
+    // Sales tracking arrays across all customers (0..4 = Plain, 5..9 = Flavored)
+    int totalSoldQty[10] = {0};
+    double totalSoldAmount[10] = {0};
+    double grandTotalSales = 0;
+    int returnToMenu = 1; // Controls whether the program returns to the main menu
+
+    // Main menu loop: keeps running as long as the user chooses to return (returnToMenu == 1)
+    while (returnToMenu == 1) {
+        string menuChoice;
+        cout <<"\n********************************************";
+        cout <<"\n===          POTATO CORNER MENU          ===\n";
+        cout <<"********************************************\n";
+        cout<<endl;
+        for (int i = 0; i < 5; i++) {
+            cout <<"\t["<< (i + 1) << "] " << frySizes[i] << " Fries      \tP-" << plainPrices[i] << " / F-" << flavoredPrices[i] << "\n";
+        }
+        cout << "\t[A] Check Sales\n\nChoice: ";
+        cin >> menuChoice;
+        cout << endl;
+
+        // Sales report block: displays items sold and overall total sales
+        if (menuChoice == "A" || menuChoice == "a") {
+            cout <<"\n********************************************";
+            cout << "\n               TOTAL SALES              \n";
+            cout <<"********************************************\n";
+            for (int i = 0; i < 10; i++) {
+                if (totalSoldQty[i] > 0) {
+                    int sizeIndex = i % 5;
+                    char orderTypeLabel = (i < 5) ? 'P' : 'F';
+                    cout << frySizes[sizeIndex] << " (" << orderTypeLabel << ") x"
+                         << totalSoldQty[i] << " = " << totalSoldAmount[i] << "\n";
+                }
+            }
+            cout << "\nGrand Total: " << grandTotalSales << "\n\nPress 1 for menu: ";
+            cin >> returnToMenu;
+        }
+        // Order processing block: handles single or multiple items for one customer
+        else if (menuChoice.size() == 1 && menuChoice[0] >= '1' && menuChoice[0] <= '5') {
+            const int MAX_RECEIPT_ITEMS = 50;
+            string receiptItemNames[MAX_RECEIPT_ITEMS];
+            string receiptFlavors[MAX_RECEIPT_ITEMS];
+            int receiptQuantities[MAX_RECEIPT_ITEMS];
+            double receiptSubtotals[MAX_RECEIPT_ITEMS];
+            int receiptItemCount = 0;
+            double orderTotal = 0;
+            char addAnotherItem = 'Y';
+
+            // Multi-item order loop for the current customer
+            while (addAnotherItem == 'Y' || addAnotherItem == 'y') {
+                int sizeIndex = menuChoice[0] - '1';
+                int quantity;
+                char orderType;
+                string selectedFlavor = "Plain";
+
+                cout << "Type (P/F): ";
+                cin >> orderType;
+                while (orderType != 'P' && orderType != 'p' && orderType != 'F' && orderType != 'f') {
+                    cout << "Invalid (P/F): ";
+                    cin >> orderType;
+                }
+
+                double unitPrice = plainPrices[sizeIndex];
+                // If Flavored (F) is selected, switch to flavored price and ask for flavor
+                if (orderType == 'F' || orderType == 'f') {
+                    int flavorChoice;
+                    unitPrice = flavoredPrices[sizeIndex];
+                    cout << "\nFlavor: \n\t[1]Cheese \n\t[2]BBQ  \n\t[3]Sour Cream \n\nEnter Flavor Choice: ";
+                    cin >> flavorChoice;
+                    while (flavorChoice < 1 || flavorChoice > 3) {
+                        cout << "Invalid (1-3): ";
+                        cin >> flavorChoice;
+                    }
+                    selectedFlavor = flavorOptions[flavorChoice - 1];
+                }
+
+                cout << "Quantity: ";
+                cin >> quantity;
+                while (quantity <= 0) {
+                    cout << "Enter > 0: ";
+                    cin >> quantity;
+                }
+
+                // Compute item subtotal and update overall/receipt records
+                double itemSubtotal = unitPrice * quantity;
+                orderTotal += itemSubtotal;
+                grandTotalSales += itemSubtotal;
+
+                int salesIndex = (orderType == 'F' || orderType == 'f') ? sizeIndex + 5 : sizeIndex;
+                totalSoldQty[salesIndex] += quantity;
+                totalSoldAmount[salesIndex] += itemSubtotal;
+
+                receiptItemNames[receiptItemCount] = frySizes[sizeIndex] + " Fries";
+                receiptFlavors[receiptItemCount] = selectedFlavor;
+                receiptQuantities[receiptItemCount] = quantity;
+                receiptSubtotals[receiptItemCount] = itemSubtotal;
+                receiptItemCount++;
+
+                cout << "Add order (Y/N): ";
+                cin >> addAnotherItem;
+                if (addAnotherItem == 'Y' || addAnotherItem == 'y') {
+                    cout << "\nChoice (1-5): ";
+                    cin >> menuChoice;
+                    while (menuChoice.size() != 1 || menuChoice[0] < '1' || menuChoice[0] > '5') {
+                        cout << "Invalid (1-5): ";
+                        cin >> menuChoice;
+                    }
+                }
+            }
+
+            // Payment and change calculation block
+            double cashTendered;
+            cout << "Total: " << orderTotal << "\nCash: ";
+            cin >> cashTendered;
+            while (cashTendered < orderTotal) {
+                cout << "Insufficient cash, re-enter: ";
+                cin >> cashTendered;
+            }
+
+            // Receipt printing block
+            cout << "\n=== RECEIPT ===\n";
+            for (int i = 0; i < receiptItemCount; i++) {
+                cout << receiptQuantities[i] << "x " << receiptItemNames[i]
+                     << " [" << receiptFlavors[i] << "] - " << receiptSubtotals[i] << "\n";
+            }
+            cout << "Total: " << orderTotal
+                 << "\nCash: " << cashTendered
+                 << "\nChange: " << (cashTendered - orderTotal)
+                 << "\nTHANK YOU!\nPress 1 for menu: ";
+            cin >> returnToMenu;
+        }
+        // Handles invalid main menu choices
+        else {
+            cout << "Invalid choice. Try again.\n";
+        }
+    }
+
+    return 0;
+}
